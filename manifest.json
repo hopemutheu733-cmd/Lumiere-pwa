@@ -1,0 +1,10 @@
+{
+  "name": "Lumiere — Study Buddy & Focus Companion",
+  "short_name": "Lumiere",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#fdf8fa",
+  "theme_color": "#d96b96",
+  "orientation": "portrait-primary",
+  "icons": []
+}

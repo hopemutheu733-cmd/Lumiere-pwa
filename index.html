@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f8e8ee" />
+  <title>Lumiere — Study Buddy & Focus Companion</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-mode="bestie">
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">✦</div>
+        <div>
+          <h1>Lumiere</h1>
+          <p class="subtitle" id="modeSubtitle">Your bubbly, smart study B-bot</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="voiceToggleBtn" title="Toggle voice replies" aria-label="Toggle voice replies">
+          <span id="voiceIcon">🔊</span> <span id="voiceLabel">Voice On</span>
+        </button>
+        <div class="streak-badge" id="streakBadge" title="Daily study streak">
+          <span>🔥</span> <span id="streakCount">1</span> day streak
+        </div>
+        <button class="icon-btn" id="openNotesBtn" title="Notes & Priorities" aria-label="Open Notes">
+          Notes <span class="badge" id="notesCount">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Mode Switcher -->
+    <nav class="mode-switcher" aria-label="Companion Modes">
+      <button class="mode-pill active" data-mode="bestie">Bestie</button>
+      <button class="mode-pill" data-mode="study">Study</button>
+      <button class="mode-pill" data-mode="focus">Focus</button>
+      <button class="mode-pill" data-mode="soft">Soft</button>
+    </nav>
+
+    <!-- Main Dashboard Grid -->
+    <main class="dashboard">
+      <!-- Left Column: Focus Timer & Daily Check-In -->
+      <section class="card timer-card">
+        <div class="card-header">
+          <h2>Focus Session</h2>
+          <span class="pill-tag" id="sessionsToday">0 done today</span>
+        </div>
+
+        <div class="timer-display" id="timerDisplay">25:00</div>
+
+        <div class="timer-presets">
+          <button class="preset-btn" data-minutes="15">15m</button>
+          <button class="preset-btn active" data-minutes="25">25m</button>
+          <button class="preset-btn" data-minutes="50">50m</button>
+        </div>
+
+        <div class="timer-controls">
+          <button class="primary-btn" id="startTimerBtn">Start Focus</button>
+          <button class="secondary-btn" id="resetTimerBtn">Reset</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="priorities-section">
+          <h3>Today's Top 3</h3>
+          <div class="priority-input-row">
+            <input type="text" id="priorityInput" placeholder="Add a priority..." maxlength="80" />
+            <button class="small-btn" id="addPriorityBtn">+</button>
+          </div>
+          <ul class="priority-list" id="priorityList"></ul>
+        </div>
+      </section>
+
+      <!-- Right Column: Study Buddy Chat -->
+      <section class="card chat-card">
+        <div class="card-header">
+          <div class="chat-title">
+            <span class="status-dot"></span>
+            <h2 id="assistantName">Bestie Mode</h2>
+          </div>
+          <span class="hint-text" id="voiceHint">Speaking & listening ready</span>
+        </div>
+
+        <div class="chat-window" id="chatWindow">
+          <!-- Messages injected by app.js -->
+        </div>
+
+        <div class="quick-chips">
+          <button class="chip-btn" data-prompt="Quiz me on what I'm studying">Quiz me</button>
+          <button class="chip-btn" data-prompt="Explain this in 3 simple steps">3-step explain</button>
+          <button class="chip-btn" data-prompt="Give me a quick pep talk">Pep talk</button>
+          <button class="chip-btn" data-prompt="Save my last message as a study note">Save note</button>
+        </div>
+
+        <form class="chat-form" id="chatForm">
+          <button type="button" class="mic-btn" id="micBtn" title="Speak (when supported by browser)" aria-label="Voice input">
+            🎙️
+          </button>
+          <input
+            type="text"
+            id="chatInput"
+            placeholder="Ask Lumiere anything or share what you're studying..."
+            autocomplete="off"
+          />
+          <button type="submit" class="send-btn">Send</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- Notes Drawer -->
+  <aside class="drawer" id="notesDrawer" aria-hidden="true">
+    <div class="drawer-header">
+      <h2>Study Notes</h2>
+      <button class="icon-btn" id="closeNotesBtn">Close</button>
+    </div>
+    <div class="drawer-body">
+      <div class="note-compose">
+        <textarea id="noteTextarea" rows="3" placeholder="Jot down a quick concept, reminder, or win..."></textarea>
+        <button class="primary-btn" id="saveNoteBtn">Save Note</button>
+      </div>
+      <ul class="notes-list" id="notesList"></ul>
+    </div>
+  </aside>
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

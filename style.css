@@ -105,6 +105,10 @@ body {
   gap: 10px;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .streak-badge {
   background: var(--accent-soft);
   color: var(--accent-dark);

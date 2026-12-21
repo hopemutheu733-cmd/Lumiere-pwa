@@ -214,3 +214,48 @@ showVoice();
 showTime();
 $('chatWindow').appendChild(el('div', 'message bot', MODES.bestie[1]));
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+
+/* ---------- PWA installation ---------- */
+let installPrompt = null;
+const installBtn = $('installBtn');
+
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  installPrompt = event;
+  installBtn.hidden = false;
+});
+
+installBtn.onclick = async () => {
+  if (installPrompt) {
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+    installBtn.hidden = true;
+    return;
+  }
+
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+    || window.navigator.standalone === true;
+
+  if (isStandalone) {
+    installBtn.hidden = true;
+  } else if (isIos) {
+    addMessage('bot', 'To install: tap Share, then choose "Add to Home Screen".');
+  } else {
+    addMessage('bot', 'Install Lumiere from your browser menu: choose "Install app" or "Add to Home screen".');
+  }
+};
+
+window.addEventListener('appinstalled', () => {
+  installPrompt = null;
+  installBtn.hidden = true;
+  addMessage('bot', 'Lumiere is installed. You can open it from your home screen!');
+});
+
+if (window.matchMedia('(display-mode: standalone)').matches
+  || window.navigator.standalone === true) {
+  installBtn.hidden = true;
+} else {
+  installBtn.hidden = false;
+}

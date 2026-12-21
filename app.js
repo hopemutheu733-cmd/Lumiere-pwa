@@ -40,13 +40,6 @@ function completeSession() {
 
 /* ---------- Timer ---------- */
 let minutes = 25, remaining = 25 * 60, endTime = 0, ticker = null;
-let timerPhase = 'focus', currentSession = null;
-const sessionSubject = $('sessionSubject');
-const sessionGoal = $('sessionGoal');
-const startBreakBtn = $('startBreakBtn');
-let topic = load('topic', '');
-sessionSubject.value = topic;
-sessionGoal.value = load('sessionGoal', '');
 
 function showTime() {
   const m = String(Math.floor(remaining / 60)).padStart(2, '0');
@@ -61,11 +54,6 @@ function stopTimer(label) {
 function setTimer(value) {
   minutes = value;
   remaining = value * 60;
-  timerPhase = 'focus';
-  currentSession = null;
-  startBreakBtn.hidden = true;
-  sessionSubject.disabled = false;
-  sessionGoal.disabled = false;
   stopTimer('Start Focus');
   showTime();
   document.querySelectorAll('.preset-btn').forEach(b =>
@@ -75,52 +63,18 @@ function tick() {
   remaining = Math.max(0, Math.round((endTime - Date.now()) / 1000));
   showTime();
   if (remaining === 0) {
-    stopTimer('Start Focus');
-    if (timerPhase === 'break') {
-      setTimer(minutes);
-      addMessage('bot', 'Break complete! Ready for another focus session?');
-      return;
-    }
-
     completeSession();
-    const finished = currentSession;
     setTimer(minutes);
-    startBreakBtn.hidden = false;
-    const details = [
-      `Completed ${finished?.minutes || minutes}-minute focus session.`,
-      finished?.subject ? `Subject: ${finished.subject}.` : '',
-      finished?.goal ? `Goal: ${finished.goal}.` : ''
-    ].filter(Boolean).join(' ');
-    addMessage('bot', `${details} Take a five-minute break, then jot down what you accomplished in Study Notes.`);
+    addMessage('bot', 'Session complete! 🎉 Take a 5-minute break.');
   }
 }
 $('startTimerBtn').onclick = () => {
   if (ticker) return stopTimer('Resume');
-  if (timerPhase === 'focus') {
-    currentSession = {
-      subject: sessionSubject.value.trim(),
-      goal: sessionGoal.value.trim(),
-      minutes
-    };
-    topic = currentSession.subject;
-    save('topic', topic);
-    save('sessionGoal', currentSession.goal);
-    sessionSubject.disabled = true;
-    sessionGoal.disabled = true;
-  }
   endTime = Date.now() + remaining * 1000;
   ticker = setInterval(tick, 500);
   $('startTimerBtn').textContent = 'Pause';
 };
 $('resetTimerBtn').onclick = () => setTimer(minutes);
-startBreakBtn.onclick = () => {
-  timerPhase = 'break';
-  startBreakBtn.hidden = true;
-  remaining = 5 * 60;
-  showTime();
-  $('startTimerBtn').textContent = 'Start Break';
-  $('startTimerBtn').click();
-};
 document.querySelectorAll('.preset-btn').forEach(b =>
   b.onclick = () => setTimer(Number(b.dataset.minutes)));
 
@@ -132,6 +86,7 @@ const MODES = {
   soft: ['Soft Mode', 'No pressure. Even 15 minutes counts.']
 };
 const PRESETS = { study: 25, focus: 50, soft: 15 };
+let topic = load('topic', '');
 
 document.querySelectorAll('.mode-pill').forEach(pill => pill.onclick = () => {
   const mode = pill.dataset.mode;
@@ -144,13 +99,42 @@ document.querySelectorAll('.mode-pill').forEach(pill => pill.onclick = () => {
 
 /* ---------- Chat (works offline, preset replies) ---------- */
 let voiceOn = load('voice', true);
+/* Keep the same available browser voice across replies and modes. */
+function getLumiereVoice() {
+  if (!window.speechSynthesis) return null;
+  const voices = speechSynthesis.getVoices();
+  if (!voices.length) return null;
+  const savedURI = load('voiceURI', '');
+  const savedVoice = voices.find(voice => voice.voiceURI === savedURI);
+  if (savedVoice) return savedVoice;
+  const english = voices.filter(voice => /^en(?:[-_]|$)/i.test(voice.lang));
+  const candidates = (english.length ? english : voices).slice().sort((a, b) =>
+    Number(b.localService) - Number(a.localService) ||
+    Number(b.default) - Number(a.default) ||
+    a.voiceURI.localeCompare(b.voiceURI)
+  );
+  const chosen = candidates[0];
+  if (chosen) save('voiceURI', chosen.voiceURI);
+  return chosen || null;
+}
+if (window.speechSynthesis) {
+  getLumiereVoice();
+  speechSynthesis.addEventListener('voiceschanged', getLumiereVoice);
+}
 
 function addMessage(who, text) {
   $('chatWindow').appendChild(el('div', `message ${who}`, text));
   $('chatWindow').scrollTop = $('chatWindow').scrollHeight;
   if (who === 'bot' && voiceOn && window.speechSynthesis) {
     speechSynthesis.cancel();
-    speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+    const utterance = new SpeechSynthesisUtterance(text);
+    const preferredVoice = getLumiereVoice();
+    if (preferredVoice) utterance.voice = preferredVoice;
+    utterance.lang = preferredVoice?.lang || 'en-US';
+    utterance.rate = 0.95;
+    utterance.pitch = 1.05;
+    utterance.volume = 1;
+    speechSynthesis.speak(utterance);
   }
 }
 let lastUserMessage = '';
@@ -168,7 +152,6 @@ function reply(text) {
   if (t.includes('upgrade') || t.includes('premium')) return 'The $2 upper tier is coming soon.';
   topic = text;
   save('topic', topic);
-  sessionSubject.value = topic;
   return `Got it, you're working on "${text}". Press Start Focus, or ask me to quiz you.`;
 }
 function send(text) {
@@ -205,10 +188,7 @@ $('micBtn').onclick = () => {
 };
 
 /* ---------- Priorities and notes ---------- */
-let priorities = load('priorities', [])
-  .map(item => typeof item === 'string' ? { text: item, completed: false } : item)
-  .filter(item => item && typeof item.text === 'string')
-  .map(item => ({ text: item.text, completed: item.completed === true }));
+let priorities = load('priorities', []);
 let notes = load('notes', []);
 
 function renderList(listId, items, key) {
@@ -220,55 +200,17 @@ function renderList(listId, items, key) {
     return li;
   }));
 }
-function renderPriorities() {
-  $('priorityList').replaceChildren(...priorities.map((item, i) => {
-    const li = el('li', `priority-item${item.completed ? ' done' : ''}`);
-    const label = document.createElement('label');
-    const checkbox = document.createElement('input');
-    checkbox.type = 'checkbox';
-    checkbox.checked = item.completed;
-    checkbox.setAttribute('aria-label', `Mark "${item.text}" complete`);
-    checkbox.onchange = () => {
-      item.completed = checkbox.checked;
-      save('priorities', priorities);
-      $('priorityFeedback').textContent = item.completed
-        ? 'Priority completed — you can add another.'
-        : 'Priority marked active.';
-      render();
-    };
-    label.append(checkbox, el('span', '', item.text));
-    const del = el('button', 'delete-mini', '×');
-    del.type = 'button';
-    del.setAttribute('aria-label', `Remove "${item.text}"`);
-    del.onclick = () => {
-      priorities.splice(i, 1);
-      save('priorities', priorities);
-      $('priorityFeedback').textContent = 'Priority removed.';
-      render();
-    };
-    li.append(label, del);
-    return li;
-  }));
-}
 function render() {
-  renderPriorities();
+  renderList('priorityList', priorities, 'priorities');
   renderList('notesList', notes, 'notes');
   $('notesCount').textContent = notes.length;
 }
 function addPriority() {
   const text = $('priorityInput').value.trim();
-  if (!text) {
-    $('priorityFeedback').textContent = 'Enter a priority first.';
-    return;
-  }
-  if (priorities.filter(item => !item.completed).length >= 3) {
-    $('priorityFeedback').textContent = 'You can have up to 3 active priorities. Complete or remove one to add another.';
-    return;
-  }
-  priorities.push({ text, completed: false });
+  if (!text || priorities.length >= 3) return;
+  priorities.push(text);
   save('priorities', priorities);
   $('priorityInput').value = '';
-  $('priorityFeedback').textContent = 'Priority added.';
   render();
 }
 $('addPriorityBtn').onclick = addPriority;

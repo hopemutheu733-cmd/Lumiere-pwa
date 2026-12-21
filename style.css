@@ -212,11 +212,47 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.session-details {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 6px;
+}
+
+.session-details label {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.session-details input {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 11px;
+  color: var(--text);
+  background: var(--surface);
+  font: inherit;
+}
+
+.session-details input:disabled {
+  background: var(--surface-soft);
+  opacity: 0.75;
+}
+
 .timer-presets {
   display: flex;
   justify-content: center;
   gap: 8px;
   margin-bottom: 16px;
+}
+
+.priority-feedback {
+  min-height: 1.2em;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.8rem;
 }
 
 .preset-btn {
@@ -237,7 +273,16 @@ body {
 
 .timer-controls {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
+}
+
+.timer-controls .primary-btn {
+  flex: 1 1 100%;
+}
+
+.timer-controls .secondary-btn {
+  flex: 1;
 }
 
 .primary-btn {

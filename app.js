@@ -1,413 +1,216 @@
-const MODES = {
-  bestie: {
-    name: "Bestie Mode",
-    subtitle: "Your bubbly, smart study B-bot",
-    pitch: 1.24,
-    rate: 1.06,
-    welcome: "Online and obsessed with your goals! Hey bestie, what are we crushing today?",
-    replies: [
-      "Ooh, love that energy! Pick one tiny goal first and I will hype you up like it's a viral moment.",
-      "Okay, main-character study plan activated. Give me one task and let's knock it out in style!",
-      "Zero stress, maximum sparkle. Want to run a quick 25-minute focus sprint together? I'm right here!"
-    ]
-  },
-  study: {
-    name: "Study Mode",
-    subtitle: "Clear explanations & quick quizzes",
-    pitch: 1.12,
-    rate: 1.0,
-    welcome: "Study sync complete! Paste a topic or note and I'll break it down or quiz you on it.",
-    replies: [
-      "Super simple lock-in formula: define it in one sentence, write one example, then quiz yourself without peeking.",
-      "Let's split that into 3 bite-sized checkpoints. Finish checkpoint 1, and we'll celebrate and review!",
-      "Ready for a rapid-fire 3-question check? Drop your topic and I'll bring the quiz energy."
-    ]
-  },
-  focus: {
-    name: "Focus Mode",
-    subtitle: "Calm, minimal deep-work coach",
-    pitch: 1.0,
-    rate: 0.96,
-    welcome: "Focus mode engaged. One task, timer running, extra tabs closed.",
-    replies: [
-      "One task only. Start the 25-minute timer now.",
-      "Park distractions in Notes. Return to the main task.",
-      "Clean work. Stay locked in until the chime."
-    ]
-  },
-  soft: {
-    name: "Soft Mode",
-    subtitle: "Gentle check-ins & low-pressure pacing",
-    pitch: 1.05,
-    rate: 0.9,
-    welcome: "Hey, take a slow breath. Even ten quiet minutes today counts as showing up.",
-    replies: [
-      "You don't have to finish everything tonight. Sip some water and pick one gentle step.",
-      "So proud of you for checking in. Want to try a cozy 15-minute block instead?",
-      "Rest is part of being smart too. Save your stopping point in Notes so tomorrow feels easy."
-    ]
+const $ = id => document.getElementById(id);
+
+function load(key, fallback) {
+  try { return JSON.parse(localStorage.getItem('lumiere:' + key)) ?? fallback; }
+  catch { return fallback; }
+}
+function save(key, value) {
+  try { localStorage.setItem('lumiere:' + key, JSON.stringify(value)); } catch {}
+}
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+
+/* ---------- Streak ---------- */
+function day(offset = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  return d.toDateString();
+}
+let streak = load('streak', { count: 0, last: '', today: 0 });
+
+function showStreak() {
+  const alive = streak.last === day() || streak.last === day(-1);
+  $('streakCount').textContent = alive ? streak.count : 0;
+  $('sessionsToday').textContent = `${streak.last === day() ? streak.today : 0} done today`;
+}
+function completeSession() {
+  if (streak.last !== day()) {
+    streak.count = streak.last === day(-1) ? streak.count + 1 : 1;
+    streak.today = 0;
+    streak.last = day();
   }
+  streak.today++;
+  save('streak', streak);
+  showStreak();
+}
+
+/* ---------- Timer ---------- */
+let minutes = 25, remaining = 25 * 60, endTime = 0, ticker = null;
+
+function showTime() {
+  const m = String(Math.floor(remaining / 60)).padStart(2, '0');
+  const s = String(remaining % 60).padStart(2, '0');
+  $('timerDisplay').textContent = `${m}:${s}`;
+}
+function stopTimer(label) {
+  clearInterval(ticker);
+  ticker = null;
+  $('startTimerBtn').textContent = label;
+}
+function setTimer(value) {
+  minutes = value;
+  remaining = value * 60;
+  stopTimer('Start Focus');
+  showTime();
+  document.querySelectorAll('.preset-btn').forEach(b =>
+    b.classList.toggle('active', Number(b.dataset.minutes) === value));
+}
+function tick() {
+  remaining = Math.max(0, Math.round((endTime - Date.now()) / 1000));
+  showTime();
+  if (remaining === 0) {
+    completeSession();
+    setTimer(minutes);
+    addMessage('bot', 'Session complete! 🎉 Take a 5-minute break.');
+  }
+}
+$('startTimerBtn').onclick = () => {
+  if (ticker) return stopTimer('Resume');
+  endTime = Date.now() + remaining * 1000;
+  ticker = setInterval(tick, 500);
+  $('startTimerBtn').textContent = 'Pause';
+};
+$('resetTimerBtn').onclick = () => setTimer(minutes);
+document.querySelectorAll('.preset-btn').forEach(b =>
+  b.onclick = () => setTimer(Number(b.dataset.minutes)));
+
+/* ---------- Modes ---------- */
+const MODES = {
+  bestie: ['Bestie Mode', 'Hey bestie! What are we working on today?'],
+  study: ['Study Mode', 'Study mode on. Type your topic, then press Start Focus.'],
+  focus: ['Focus Mode', 'Phone down. One task, one timer.'],
+  soft: ['Soft Mode', 'No pressure. Even 15 minutes counts.']
+};
+const PRESETS = { study: 25, focus: 50, soft: 15 };
+let topic = load('topic', '');
+
+document.querySelectorAll('.mode-pill').forEach(pill => pill.onclick = () => {
+  const mode = pill.dataset.mode;
+  document.body.dataset.mode = mode;
+  document.querySelectorAll('.mode-pill').forEach(p => p.classList.toggle('active', p === pill));
+  $('assistantName').textContent = MODES[mode][0];
+  if (PRESETS[mode] && !ticker) setTimer(PRESETS[mode]);
+  addMessage('bot', MODES[mode][1]);
+});
+
+/* ---------- Chat (works offline, preset replies) ---------- */
+let voiceOn = load('voice', true);
+
+function addMessage(who, text) {
+  $('chatWindow').appendChild(el('div', `message ${who}`, text));
+  $('chatWindow').scrollTop = $('chatWindow').scrollHeight;
+  if (who === 'bot' && voiceOn && window.speechSynthesis) {
+    speechSynthesis.cancel();
+    speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+  }
+}
+let lastUserMessage = '';
+
+function reply(text) {
+  const t = text.toLowerCase();
+  if (t.includes('save') && t.includes('note')) {
+    if (!lastUserMessage) return 'Send me something first, then I can save it.';
+    addNote(lastUserMessage);
+    return 'Saved to your notes.';
+  }
+  if (t.includes('quiz')) return `Quiz: without looking, explain one key idea from ${topic || 'your topic'}. Then check your notes.`;
+  if (t.includes('step')) return '1. Say what it is. 2. Say why it matters. 3. Give one example.';
+  if (t.includes('pep')) return 'You showed up, and that is the hardest part. One session now!';
+  if (t.includes('upgrade') || t.includes('premium')) return 'The $2 upper tier is coming soon.';
+  topic = text;
+  save('topic', topic);
+  return `Got it, you're working on "${text}". Press Start Focus, or ask me to quiz you.`;
+}
+function send(text) {
+  addMessage('user', text);
+  addMessage('bot', reply(text));
+  if (!/quiz|step|pep|note|upgrade|premium/i.test(text)) lastUserMessage = text;
+}
+$('chatForm').onsubmit = e => {
+  e.preventDefault();
+  const text = $('chatInput').value.trim();
+  if (text) send(text);
+  $('chatInput').value = '';
+};
+document.querySelectorAll('.chip-btn').forEach(b => b.onclick = () => send(b.dataset.prompt));
+
+/* ---------- Voice ---------- */
+function showVoice() {
+  $('voiceIcon').textContent = voiceOn ? '🔊' : '🔇';
+  $('voiceLabel').textContent = voiceOn ? 'Voice On' : 'Voice Off';
+}
+$('voiceToggleBtn').onclick = () => {
+  voiceOn = !voiceOn;
+  save('voice', voiceOn);
+  if (!voiceOn && window.speechSynthesis) speechSynthesis.cancel();
+  showVoice();
+};
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+$('micBtn').onclick = () => {
+  if (!Recognition) return addMessage('bot', 'Voice input is not supported on this browser.');
+  const rec = new Recognition();
+  rec.onresult = e => send(e.results[0][0].transcript);
+  rec.onerror = () => addMessage('bot', 'I could not hear you. Voice input may need internet.');
+  rec.start();
 };
 
-// State
-let currentMode = localStorage.getItem("lumiere_mode") || "bestie";
-let voiceEnabled = localStorage.getItem("lumiere_voice") !== "off";
-let selectedMinutes = 25;
-let secondsLeft = selectedMinutes * 60;
-let timerInterval = null;
-let sessionsToday = Number(localStorage.getItem("lumiere_sessions") || 0);
-let priorities = JSON.parse(localStorage.getItem("lumiere_priorities") || "[]");
-let notes = JSON.parse(localStorage.getItem("lumiere_notes") || "[]");
-let lastUserMessage = "";
-let hasInteracted = false;
+/* ---------- Priorities and notes ---------- */
+let priorities = load('priorities', []);
+let notes = load('notes', []);
 
-// Elements
-const body = document.body;
-const modeSubtitle = document.getElementById("modeSubtitle");
-const assistantName = document.getElementById("assistantName");
-const chatWindow = document.getElementById("chatWindow");
-const chatForm = document.getElementById("chatForm");
-const chatInput = document.getElementById("chatInput");
-const timerDisplay = document.getElementById("timerDisplay");
-const startTimerBtn = document.getElementById("startTimerBtn");
-const resetTimerBtn = document.getElementById("resetTimerBtn");
-const sessionsTodayEl = document.getElementById("sessionsToday");
-const priorityInput = document.getElementById("priorityInput");
-const addPriorityBtn = document.getElementById("addPriorityBtn");
-const priorityList = document.getElementById("priorityList");
-const notesDrawer = document.getElementById("notesDrawer");
-const drawerBackdrop = document.getElementById("drawerBackdrop");
-const openNotesBtn = document.getElementById("openNotesBtn");
-const closeNotesBtn = document.getElementById("closeNotesBtn");
-const noteTextarea = document.getElementById("noteTextarea");
-const saveNoteBtn = document.getElementById("saveNoteBtn");
-const notesList = document.getElementById("notesList");
-const notesCount = document.getElementById("notesCount");
-const micBtn = document.getElementById("micBtn");
-const voiceToggleBtn = document.getElementById("voiceToggleBtn");
-const voiceIcon = document.getElementById("voiceIcon");
-const voiceLabel = document.getElementById("voiceLabel");
-const voiceHint = document.getElementById("voiceHint");
-
-// Voice Synthesis (bright, bubbly B-bot style tuning)
-function pickBestBotVoice() {
-  if (!("speechSynthesis" in window)) return null;
-  const voices = window.speechSynthesis.getVoices();
-  if (!voices.length) return null;
-
-  const preferred = [
-    "Google US English",
-    "Microsoft Aria Online",
-    "Microsoft Jenny Online",
-    "Samantha",
-    "Victoria",
-    "Karen",
-    "Zira",
-    "Siri"
-  ];
-  for (const name of preferred) {
-    const match = voices.find((v) => v.name.toLowerCase().includes(name.toLowerCase()));
-    if (match) return match;
-  }
-  return voices.find((v) => v.lang && v.lang.startsWith("en")) || voices[0];
+function renderList(listId, items, key) {
+  $(listId).replaceChildren(...items.map((text, i) => {
+    const li = el('li', '', text + ' ');
+    const del = el('button', 'small-btn', '×');
+    del.onclick = () => { items.splice(i, 1); save(key, items); render(); };
+    li.appendChild(del);
+    return li;
+  }));
 }
-
-function speakReply(text) {
-  if (!voiceEnabled || !("speechSynthesis" in window)) return;
-  try {
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    const cfg = MODES[currentMode] || MODES.bestie;
-    const chosenVoice = pickBestBotVoice();
-    if (chosenVoice) utter.voice = chosenVoice;
-    utter.pitch = cfg.pitch;
-    utter.rate = cfg.rate;
-    window.speechSynthesis.speak(utter);
-  } catch (_) {}
+function render() {
+  renderList('priorityList', priorities, 'priorities');
+  renderList('notesList', notes, 'notes');
+  $('notesCount').textContent = notes.length;
 }
-
-function updateVoiceUI() {
-  voiceIcon.textContent = voiceEnabled ? "🔊" : "🔇";
-  voiceLabel.textContent = voiceEnabled ? "Voice On" : "Muted";
-  voiceHint.textContent = voiceEnabled ? "Speaking & listening ready" : "Voice muted (text only)";
+function addPriority() {
+  const text = $('priorityInput').value.trim();
+  if (!text || priorities.length >= 3) return;
+  priorities.push(text);
+  save('priorities', priorities);
+  $('priorityInput').value = '';
+  render();
 }
-
-voiceToggleBtn.addEventListener("click", () => {
-  hasInteracted = true;
-  voiceEnabled = !voiceEnabled;
-  localStorage.setItem("lumiere_voice", voiceEnabled ? "on" : "off");
-  updateVoiceUI();
-  if (!voiceEnabled && "speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
-  } else {
-    speakReply("Voice is on! Ready to hype you up.");
-  }
-});
-
-if ("speechSynthesis" in window) {
-  window.speechSynthesis.onvoiceschanged = () => pickBestBotVoice();
-}
-
-// Initialize Mode
-function setMode(mode, shouldSpeak = true) {
-  currentMode = MODES[mode] ? mode : "bestie";
-  localStorage.setItem("lumiere_mode", currentMode);
-  body.setAttribute("data-mode", currentMode);
-  modeSubtitle.textContent = MODES[currentMode].subtitle;
-  assistantName.textContent = MODES[currentMode].name;
-
-  document.querySelectorAll(".mode-pill").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.mode === currentMode);
-  });
-
-  addMessage(MODES[currentMode].welcome, "bot", shouldSpeak && hasInteracted);
-}
-
-function addMessage(text, sender = "bot", shouldSpeak = true) {
-  const div = document.createElement("div");
-  div.className = `msg ${sender}`;
-  div.textContent = text;
-  chatWindow.appendChild(div);
-  chatWindow.scrollTop = chatWindow.scrollHeight;
-  if (sender === "bot" && shouldSpeak) {
-    speakReply(text);
-  }
-}
-
-function generateLocalReply(userText) {
-  const lower = userText.toLowerCase();
-  if (lower.includes("save") && lower.includes("note")) {
-    if (lastUserMessage) {
-      addNote(lastUserMessage);
-      return "Saved that straight to your Study Notes drawer! Organized icon behavior.";
-    }
-    return "Send me the note you want saved first, or pop open the Notes drawer to jot it down!";
-  }
-  if (lower.includes("timer") || lower.includes("focus block")) {
-    if (!timerInterval) startTimer();
-    return `Timer started for ${selectedMinutes} minutes! Let's lock in, bestie.`;
-  }
-  if (lower.includes("pep talk")) {
-    return "You are literally building real tech skills ahead of the game! Every 25-minute block counts—now go show that to-do list who's boss!";
-  }
-  const pool = MODES[currentMode].replies;
-  return pool[Math.floor(Math.random() * pool.length)];
-}
-
-chatForm.addEventListener("submit", (e) => {
-  e.preventDefault();
-  hasInteracted = true;
-  const text = chatInput.value.trim();
-  if (!text) return;
-  addMessage(text, "user", false);
-  if (!text.toLowerCase().includes("save my last message")) {
-    lastUserMessage = text;
-  }
-  chatInput.value = "";
-  setTimeout(() => {
-    addMessage(generateLocalReply(text), "bot", true);
-  }, 260);
-});
-
-document.querySelectorAll(".chip-btn").forEach((chip) => {
-  chip.addEventListener("click", () => {
-    hasInteracted = true;
-    const prompt = chip.dataset.prompt;
-    addMessage(prompt, "user", false);
-    setTimeout(() => {
-      addMessage(generateLocalReply(prompt), "bot", true);
-    }, 220);
-  });
-});
-
-document.querySelectorAll(".mode-pill").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    hasInteracted = true;
-    setMode(btn.dataset.mode, true);
-  });
-});
-
-// Timer
-function renderTimer() {
-  const mins = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
-  const secs = String(secondsLeft % 60).padStart(2, "0");
-  timerDisplay.textContent = `${mins}:${secs}`;
-  sessionsTodayEl.textContent = `${sessionsToday} done today`;
-}
-
-function startTimer() {
-  hasInteracted = true;
-  if (timerInterval) {
-    clearInterval(timerInterval);
-    timerInterval = null;
-    startTimerBtn.textContent = "Resume";
-    return;
-  }
-  startTimerBtn.textContent = "Pause";
-  timerInterval = setInterval(() => {
-    secondsLeft -= 1;
-    if (secondsLeft <= 0) {
-      clearInterval(timerInterval);
-      timerInterval = null;
-      sessionsToday += 1;
-      localStorage.setItem("lumiere_sessions", sessionsToday);
-      secondsLeft = selectedMinutes * 60;
-      startTimerBtn.textContent = "Start Focus";
-      addMessage(`Boom! Focus block complete—that's ${sessionsToday} today! Grab some water and do a quick stretch.`, "bot", true);
-    }
-    renderTimer();
-  }, 1000);
-}
-
-startTimerBtn.addEventListener("click", startTimer);
-resetTimerBtn.addEventListener("click", () => {
-  if (timerInterval) clearInterval(timerInterval);
-  timerInterval = null;
-  secondsLeft = selectedMinutes * 60;
-  startTimerBtn.textContent = "Start Focus";
-  renderTimer();
-});
-
-document.querySelectorAll(".preset-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-    selectedMinutes = Number(btn.dataset.minutes);
-    if (!timerInterval) {
-      secondsLeft = selectedMinutes * 60;
-      renderTimer();
-    }
-  });
-});
-
-// Priorities
-function renderPriorities() {
-  priorityList.innerHTML = "";
-  priorities.forEach((item, idx) => {
-    const li = document.createElement("li");
-    li.className = `priority-item ${item.done ? "done" : ""}`;
-    li.innerHTML = `
-      <label>
-        <input type="checkbox" ${item.done ? "checked" : ""} data-idx="${idx}" />
-        <span>${item.text}</span>
-      </label>
-      <button class="delete-mini" data-del="${idx}" aria-label="Delete">×</button>
-    `;
-    priorityList.appendChild(li);
-  });
-  localStorage.setItem("lumiere_priorities", JSON.stringify(priorities));
-}
-
-addPriorityBtn.addEventListener("click", () => {
-  const val = priorityInput.value.trim();
-  if (!val) return;
-  priorities.unshift({ text: val, done: false });
-  if (priorities.length > 5) priorities.pop();
-  priorityInput.value = "";
-  renderPriorities();
-});
-
-priorityList.addEventListener("change", (e) => {
-  if (e.target.matches('input[type="checkbox"]')) {
-    const idx = Number(e.target.dataset.idx);
-    priorities[idx].done = e.target.checked;
-    renderPriorities();
-  }
-});
-
-priorityList.addEventListener("click", (e) => {
-  if (e.target.matches(".delete-mini")) {
-    const idx = Number(e.target.dataset.del);
-    priorities.splice(idx, 1);
-    renderPriorities();
-  }
-});
-
-// Notes Drawer
-function toggleDrawer(open) {
-  notesDrawer.classList.toggle("open", open);
-  drawerBackdrop.classList.toggle("open", open);
-  notesDrawer.setAttribute("aria-hidden", String(!open));
-}
-
-openNotesBtn.addEventListener("click", () => toggleDrawer(true));
-closeNotesBtn.addEventListener("click", () => toggleDrawer(false));
-drawerBackdrop.addEventListener("click", () => toggleDrawer(false));
+$('addPriorityBtn').onclick = addPriority;
+$('priorityInput').onkeydown = e => { if (e.key === 'Enter') addPriority(); };
 
 function addNote(text) {
-  const now = new Date();
-  const stamp = now.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-  notes.unshift({ text, stamp });
-  localStorage.setItem("lumiere_notes", JSON.stringify(notes));
-  renderNotes();
+  notes.unshift(text);
+  save('notes', notes);
+  render();
 }
-
-function renderNotes() {
-  notesList.innerHTML = "";
-  notesCount.textContent = String(notes.length);
-  notes.forEach((n, idx) => {
-    const li = document.createElement("li");
-    li.className = "note-item";
-    li.innerHTML = `
-      <div class="note-meta">
-        <span>${n.stamp}</span>
-        <button class="delete-mini" data-note-del="${idx}" aria-label="Delete note">×</button>
-      </div>
-      <div>${n.text}</div>
-    `;
-    notesList.appendChild(li);
-  });
+$('saveNoteBtn').onclick = () => {
+  const text = $('noteTextarea').value.trim();
+  if (!text) return;
+  addNote(text);
+  $('noteTextarea').value = '';
+};
+function drawer(open) {
+  $('notesDrawer').classList.toggle('open', open);
+  $('drawerBackdrop').classList.toggle('open', open);
+  $('notesDrawer').setAttribute('aria-hidden', String(!open));
 }
+$('openNotesBtn').onclick = () => drawer(true);
+$('closeNotesBtn').onclick = () => drawer(false);
+$('drawerBackdrop').onclick = () => drawer(false);
 
-saveNoteBtn.addEventListener("click", () => {
-  const val = noteTextarea.value.trim();
-  if (!val) return;
-  addNote(val);
-  noteTextarea.value = "";
-});
-
-notesList.addEventListener("click", (e) => {
-  if (e.target.matches(".delete-mini")) {
-    const idx = Number(e.target.dataset.noteDel);
-    notes.splice(idx, 1);
-    localStorage.setItem("lumiere_notes", JSON.stringify(notes));
-    renderNotes();
-  }
-});
-
-// Voice Input (Browser SpeechRecognition where supported)
-const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-if (SpeechRec) {
-  const recognition = new SpeechRec();
-  recognition.lang = "en-US";
-  recognition.interimResults = false;
-  micBtn.addEventListener("click", () => {
-    hasInteracted = true;
-    try {
-      recognition.start();
-      micBtn.textContent = "⏺️";
-    } catch (_) {}
-  });
-  recognition.addEventListener("result", (e) => {
-    chatInput.value = e.results[0][0].transcript;
-    micBtn.textContent = "🎙️";
-  });
-  recognition.addEventListener("end", () => {
-    micBtn.textContent = "🎙️";
-  });
-} else {
-  micBtn.title = "Voice input not supported in this browser";
-  micBtn.style.opacity = "0.5";
-}
-
-// Service Worker Registration
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
-}
-
-// Boot
-updateVoiceUI();
-renderTimer();
-renderPriorities();
-renderNotes();
-setMode(currentMode, false);
+/* ---------- Start ---------- */
+render();
+showStreak();
+showVoice();
+showTime();
+$('chatWindow').appendChild(el('div', 'message bot', MODES.bestie[1]));
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');

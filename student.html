@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#d94b7b" />
+  <title>Lumiere Student — Flashcards & Focus</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="container narrow">
+    <header class="topbar">
+      <div class="brand">
+        <div class="bip-avatar" aria-hidden="true">^ ^</div>
+        <div>
+          <h1>Lumiere Student</h1>
+          <p class="tagline">100% local flashcards &amp; focus timer • Zero AI chat</p>
+        </div>
+      </div>
+      <nav class="nav-actions">
+        <a class="btn-soft" href="./">Main Lumiere</a>
+      </nav>
+    </header>
+
+    <section class="card">
+      <div class="section-head">
+        <h2>Find what to revise</h2>
+        <span id="savedCount" class="pill">0 cards saved locally</span>
+      </div>
+      <p class="muted-small">Write one per line, like <strong>Bit: a single binary digit</strong> or <strong>Devolution: transfer of power to county governments (Kenya)</strong>.</p>
+      <textarea id="notesInput" placeholder="Bit: a single binary digit&#10;Devolution: transfer of power to county governments (Kenya)&#10;Photosynthesis: plants convert light energy into chemical energy"></textarea>
+      <div class="row">
+        <button id="createQuizBtn" class="btn-primary" type="button">Create quiz &amp; cards</button>
+        <button id="clearNotesBtn" class="btn-soft" type="button">Clear</button>
+      </div>
+
+      <div id="quizPanel" class="quiz-panel" hidden>
+        <div class="section-head">
+          <div id="quizCounter" class="muted-small"></div>
+          <div class="row" style="margin-top:0;">
+            <button id="prevCardBtn" class="btn-soft" type="button">Prev</button>
+            <button id="flipCardBtn" class="btn-soft" type="button">Flip card</button>
+            <button id="nextCardBtn" class="btn-primary" type="button">Next card</button>
+          </div>
+        </div>
+        <div id="flashcard" class="flashcard" role="button" tabindex="0" aria-label="Flip flashcard">
+          <div id="flashcardSideLabel" class="flashcard-label">FRONT • TERM</div>
+          <div id="quizTerm" class="quiz-term"></div>
+          <div id="quizAnswer" class="quiz-answer" hidden></div>
+        </div>
+        <div class="row">
+          <button id="exportJsonBtn" class="btn-soft" type="button">Download JSON</button>
+          <button id="exportCsvBtn" class="btn-soft" type="button">Download CSV</button>
+          <button id="exportTxtBtn" class="btn-soft" type="button">Download TXT</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Focus timer</h2>
+      <div id="studentClock" class="timer">25:00</div>
+      <div class="row">
+        <button id="s15" class="btn-soft" type="button">15 min</button>
+        <button id="s25" class="btn-primary" type="button">Start 25 minutes</button>
+        <button id="sReset" class="btn-soft" type="button">Reset</button>
+      </div>
+      <p class="safety-note">Saved on this device only (localStorage). No personal data is collected.</p>
+    </section>
+  </div>
+
+  <script src="./student.js"></script>
+</body>
+</html>

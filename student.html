@@ -33,11 +33,9 @@
           <p class="tagline">100% local flashcards &amp; focus timer • Zero AI chat</p>
         </div>
       </div>
-      <nav class="nav-actions">
-        <a class="btn-soft" href="./">Main Lumiere</a>
-      </nav>
     </header>
 
+    <p id="streak" style="text-align:center;font-weight:700;font-size:1.2rem"></p>
     <div class="flip" role="timer" aria-label="Current time">
       <div class="tile"><span id="flip0"></span><small id="ampm"></small></div>
       <div class="tile"><span id="flip1"></span></div>
@@ -65,6 +63,10 @@
         <button id="clearNotesBtn" class="btn-soft" type="button">Clear</button>
       </div>
 
+      <div class="row">
+        <button id="practiseBtn" class="btn-soft" type="button">Practise missed (0)</button>
+      </div>
+
       <div id="quizPanel" class="quiz-panel" hidden>
         <div class="section-head">
           <div id="quizCounter" class="muted-small"></div>
@@ -79,6 +81,11 @@
           <div id="quizTerm" class="quiz-term"></div>
           <div id="quizAnswer" class="quiz-answer" hidden></div>
         </div>
+        <div class="row">
+          <button id="gotBtn" class="btn-primary" type="button">I knew it</button>
+          <button id="missedBtn" class="btn-soft" type="button">I missed it</button>
+        </div>
+        <p id="rateStatus" class="muted-small" aria-live="polite"></p>
         <div class="row">
           <button id="exportJsonBtn" class="btn-soft" type="button">Download JSON</button>
           <button id="exportCsvBtn" class="btn-soft" type="button">Download CSV</button>
@@ -101,6 +108,7 @@
 
   <script src="./student.js"></script>
   <script src="./curriculum.js"></script>
+  <script src="./progress.js"></script>
   <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>

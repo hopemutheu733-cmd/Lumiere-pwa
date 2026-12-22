@@ -1,10 +1,15 @@
-const CACHE = 'lumiere-v14';
+const CACHE = 'lumiere-v16';
 const FILES = [
   './',
   './index.html',
   './student.html',
   './style.css',
   './app.js',
+  './weekly-plan.js',
+  './student.js',
+  './curriculum.js',
+  './styles.css',
+  './manifest.webmanifest',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'

@@ -1,55 +1,106 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lumiere Student</title>
-<style>body{font-family:system-ui,sans-serif;background:#fdeef4;color:#4a2038;max-width:32rem;margin:auto;padding:1rem;line-height:1.5}textarea{width:100%;box-sizing:border-box;font:inherit;padding:.6rem}button{font:inherit;background:#b03a6f;color:#fff;border:0;border-radius:8px;padding:.6rem 1rem;margin:.3rem .3rem .3rem 0}section{background:#fff;border-radius:14px;padding:1rem;margin:1rem 0}</style></head>
-<body><h1>Lumiere ✦</h1>
-<section><h2>Find what to revise</h2><p>Write one per line, like <b>Bit: a single binary digit</b></p>
-<textarea id="notes" rows="6" aria-label="Your notes"></textarea><button id="start">Create quiz</button><div id="quiz" aria-live="polite"></div></section>
-<section><h2>Focus timer</h2><p id="time">25:00</p><button id="focus">Start 25 minutes</button></section>
-<script>
-const $ = id => document.getElementById(id);
-try { $('notes').value = localStorage.getItem('student_notes') || ''; } catch (e) {}
-$('notes').oninput = () => { try { localStorage.setItem('student_notes', $('notes').value); } catch (e) {} };
-let cards = [], missed = [], i = 0;
-function add(tag, text, click) {
-  const e = document.createElement(tag);
-  e.textContent = text;
-  if (click) e.onclick = click;
-  $('quiz').append(e);
-}
-function run(list) { cards = list; missed = []; i = 0; ask(); }
-function ask() {
-  $('quiz').textContent = '';
-  if (i >= cards.length) {
-    add('h3', 'You remembered ' + (cards.length - missed.length) + ' of ' + cards.length);
-    missed.forEach(c => add('p', 'Revise: ' + c[0] + ': ' + c[1]));
-    if (missed.length) add('button', 'Practise missed ones', () => run(missed));
-    return;
-  }
-  add('h3', 'What is: ' + cards[i][0] + '?');
-  add('button', 'Reveal answer', () => {
-    $('quiz').textContent = '';
-    add('p', cards[i][0] + ': ' + cards[i][1]);
-    add('button', 'I knew it', () => { i++; ask(); });
-    add('button', 'I missed it', () => { missed.push(cards[i]); i++; ask(); });
-  });
-}
-$('start').onclick = () => {
-  const list = $('notes').value.split('\n').filter(l => l.includes(':')).map(l => {
-    const at = l.indexOf(':');
-    return [l.slice(0, at).trim(), l.slice(at + 1).trim()];
-  }).filter(c => c[0] && c[1]);
-  if (list.length) run(list);
-  else $('quiz').textContent = 'Add a line like Bit: a single binary digit';
-};
-let timer;
-$('focus').onclick = () => {
-  clearInterval(timer);
-  const end = Date.now() + 25 * 60000;
-  timer = setInterval(() => {
-    const s = Math.max(0, Math.round((end - Date.now()) / 1000));
-    $('time').textContent = s ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : 'Done. Well done!';
-    if (!s) clearInterval(timer);
-  }, 500);
-};
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-</script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#d94b7b" />
+  <title>Lumiere Student — Flashcards & Focus</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    body{background:linear-gradient(#ffe3ee,#f3e8ff) fixed;color:#3d1b33}
+    .card{border-radius:22px;border:1px solid #f4c2d7;box-shadow:0 8px 24px #b03a6f1a}
+    .flip{display:flex;justify-content:center;gap:.6rem;margin:1rem 0;perspective:400px}
+    .tile{position:relative;background:#2b1626;color:#ffd9e8;border-radius:16px;font:700 clamp(2.6rem,13vw,4.5rem)/1.5 system-ui,sans-serif;width:30%;max-width:8rem;text-align:center}
+    .tile span{display:block}
+    .tile::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px solid #0006}
+    #ampm{position:absolute;left:.5rem;bottom:.3rem;font-size:.75rem;line-height:1}
+    .picks{display:flex;flex-wrap:wrap;gap:.6rem}
+    .picks label{flex:1 1 12rem;font-weight:700}
+    select{display:block;width:100%;font:inherit;padding:.6rem;border-radius:12px;border:1px solid #e9a5c3;background:#fff;color:#3d1b33}
+    #subjects{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.9rem}
+    #subjects button{font:inherit;padding:.45rem .8rem;border-radius:99px;border:1px solid #e9a5c3;background:#fff;color:#3d1b33;cursor:pointer}
+    #subjects button[aria-pressed="true"]{background:#b03a6f;border-color:#b03a6f;color:#fff}
+  </style>
+</head>
+<body>
+  <div class="container narrow">
+    <header class="topbar">
+      <div class="brand">
+        <div class="bip-avatar" aria-hidden="true">^ ^</div>
+        <div>
+          <h1>Lumiere Student</h1>
+          <p class="tagline">100% local flashcards &amp; focus timer • Zero AI chat</p>
+        </div>
+      </div>
+      <nav class="nav-actions">
+        <a class="btn-soft" href="./">Main Lumiere</a>
+      </nav>
+    </header>
+
+    <div class="flip" role="timer" aria-label="Current time">
+      <div class="tile"><span id="flip0"></span><small id="ampm"></small></div>
+      <div class="tile"><span id="flip1"></span></div>
+      <div class="tile"><span id="flip2"></span></div>
+    </div>
+
+    <section class="card">
+      <h2>My curriculum</h2>
+      <div class="picks">
+        <label>Curriculum <select id="curriculum"></select></label>
+        <label>Level <select id="level"></select></label>
+      </div>
+      <div id="subjects" role="group" aria-label="Subjects"></div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2 id="subjectTitle">Find what to revise</h2>
+        <span id="savedCount" class="pill">0 cards saved locally</span>
+      </div>
+      <p class="muted-small">Write one per line, like <strong>Bit: a single binary digit</strong> or <strong>Devolution: transfer of power to county governments (Kenya)</strong>.</p>
+      <textarea id="notesInput" placeholder="Bit: a single binary digit&#10;Devolution: transfer of power to county governments (Kenya)&#10;Photosynthesis: plants convert light energy into chemical energy"></textarea>
+      <div class="row">
+        <button id="createQuizBtn" class="btn-primary" type="button">Create quiz &amp; cards</button>
+        <button id="clearNotesBtn" class="btn-soft" type="button">Clear</button>
+      </div>
+
+      <div id="quizPanel" class="quiz-panel" hidden>
+        <div class="section-head">
+          <div id="quizCounter" class="muted-small"></div>
+          <div class="row" style="margin-top:0;">
+            <button id="prevCardBtn" class="btn-soft" type="button">Prev</button>
+            <button id="flipCardBtn" class="btn-soft" type="button">Flip card</button>
+            <button id="nextCardBtn" class="btn-primary" type="button">Next card</button>
+          </div>
+        </div>
+        <div id="flashcard" class="flashcard" role="button" tabindex="0" aria-label="Flip flashcard">
+          <div id="flashcardSideLabel" class="flashcard-label">FRONT • TERM</div>
+          <div id="quizTerm" class="quiz-term"></div>
+          <div id="quizAnswer" class="quiz-answer" hidden></div>
+        </div>
+        <div class="row">
+          <button id="exportJsonBtn" class="btn-soft" type="button">Download JSON</button>
+          <button id="exportCsvBtn" class="btn-soft" type="button">Download CSV</button>
+          <button id="exportTxtBtn" class="btn-soft" type="button">Download TXT</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Focus timer</h2>
+      <div id="studentClock" class="timer">25:00</div>
+      <div class="row">
+        <button id="s15" class="btn-soft" type="button">15 min</button>
+        <button id="s25" class="btn-primary" type="button">Start 25 minutes</button>
+        <button id="sReset" class="btn-soft" type="button">Reset</button>
+      </div>
+      <p class="safety-note">Saved on this device only (localStorage). No personal data is collected.</p>
+    </section>
+  </div>
+
+  <script src="./student.js"></script>
+  <script src="./curriculum.js"></script>
+  <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>

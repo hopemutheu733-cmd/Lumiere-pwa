@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#d94b7b" />
+  <title>Lumiere Student — Flashcards & Focus</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    body{background:linear-gradient(#ffe3ee,#f3e8ff) fixed;color:#3d1b33}
+    .card{border-radius:22px;border:1px solid #f4c2d7;box-shadow:0 8px 24px #b03a6f1a}
+    .clock-caption{text-align:center;font-size:.82rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#7a2950;margin:.5rem 0 0}
+    .flip{display:flex;justify-content:center;gap:.6rem;margin:.55rem 0 .9rem;perspective:400px}
+    .tile{position:relative;background:#2b1626;color:#ffd9e8;border-radius:16px;font:700 clamp(2.6rem,13vw,4.5rem)/1.5 system-ui,sans-serif;width:30%;max-width:8rem;text-align:center}
+    .tile span{display:block}
+    .tile::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px solid #0006}
+    #ampm{position:absolute;left:.5rem;bottom:.3rem;font-size:.75rem;line-height:1}
+    .stats-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:.6rem 0 1rem}
+    .stat-box{background:#fff8fb;border:1px solid #f4c2d7;border-radius:14px;padding:.55rem .4rem;text-align:center}
+    .stat-num{display:block;font-size:1.25rem;font-weight:800;color:#b03a6f}
+    .stat-lbl{display:block;font-size:.72rem;font-weight:700;color:#7a2950;text-transform:uppercase;letter-spacing:.03em}
+    .picks{display:flex;flex-wrap:wrap;gap:.6rem}
+    .picks label{flex:1 1 12rem;font-weight:700}
+    select{display:block;width:100%;font:inherit;padding:.6rem;border-radius:12px;border:1px solid #e9a5c3;background:#fff;color:#3d1b33}
+    #subjects{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.9rem}
+    #subjects button{font:inherit;padding:.45rem .8rem;border-radius:99px;border:1px solid #e9a5c3;background:#fff;color:#3d1b33;cursor:pointer}
+    #subjects button[aria-pressed="true"]{background:#b03a6f;border-color:#b03a6f;color:#fff}
+    .flashcard{cursor:pointer}
+    .sprint-bar{margin-top:.85rem;padding:.75rem;border-radius:14px;background:#fff8fb;border:1px solid #f4c2d7}
+    .sprint-head{display:flex;justify-content:space-between;align-items:center;font-size:.86rem;font-weight:700;color:#7a2950;margin-bottom:.45rem}
+    .progress-track{height:10px;border-radius:99px;background:#f4d5e3;overflow:hidden}
+    .progress-fill{height:100%;width:0%;background:#b03a6f;transition:width .25s ease}
+    .import-label{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+  </style>
+</head>
+<body>
+  <div class="container narrow">
+    <header class="topbar">
+      <div class="brand">
+        <div class="bip-avatar" aria-hidden="true">^ ^</div>
+        <div>
+          <h1>Lumiere Student</h1>
+          <p class="tagline">100% local flashcards &amp; focus timer • Zero AI chat</p>
+        </div>
+      </div>
+    </header>
+
+    <p id="streak" style="text-align:center;font-weight:700;font-size:1.2rem"></p>
+
+    <div class="stats-strip" aria-label="Local weekly study stats">
+      <div class="stat-box">
+        <span id="statCards" class="stat-num">0</span>
+        <span class="stat-lbl">Cards reviewed</span>
+      </div>
+      <div class="stat-box">
+        <span id="statMinutes" class="stat-num">0</span>
+        <span class="stat-lbl">Mins focused</span>
+      </div>
+      <div class="stat-box">
+        <span id="statMissed" class="stat-num">0</span>
+        <span class="stat-lbl">To review</span>
+      </div>
+    </div>
+
+    <p class="clock-caption">Current time</p>
+    <div class="flip" role="timer" aria-label="Current time">
+      <div class="tile"><span id="flip0"></span><small id="ampm"></small></div>
+      <div class="tile"><span id="flip1"></span></div>
+      <div class="tile"><span id="flip2"></span></div>
+    </div>
+
+    <section class="card">
+      <h2>My curriculum</h2>
+      <div class="picks">
+        <label>Curriculum <select id="curriculum"></select></label>
+        <label>Level <select id="level"></select></label>
+      </div>
+      <div id="subjects" role="group" aria-label="Subjects"></div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2 id="subjectTitle">Find what to revise</h2>
+        <span id="savedCount" class="pill">0 cards saved locally</span>
+      </div>
+      <p class="muted-small">Write one per line, like <strong>Bit: a single binary digit</strong> or <strong>Devolution: transfer of power to county governments (Kenya)</strong>.</p>
+      <textarea id="notesInput" placeholder="Bit: a single binary digit&#10;Devolution: transfer of power to county governments (Kenya)&#10;Photosynthesis: plants convert light energy into chemical energy"></textarea>
+      <div class="row">
+        <button id="createQuizBtn" class="btn-primary" type="button">Create quiz &amp; cards</button>
+        <button id="clearNotesBtn" class="btn-soft" type="button">Clear</button>
+      </div>
+
+      <div class="row">
+        <button id="practiseBtn" class="btn-soft" type="button">Practise missed (0)</button>
+      </div>
+
+      <div id="quizPanel" class="quiz-panel" hidden>
+        <div class="section-head">
+          <div id="quizCounter" class="muted-small"></div>
+          <div class="row" style="margin-top:0;">
+            <button id="prevCardBtn" class="btn-soft" type="button">Prev</button>
+            <button id="flipCardBtn" class="btn-soft" type="button">Flip card</button>
+            <button id="nextCardBtn" class="btn-primary" type="button">Next card</button>
+          </div>
+        </div>
+        <div id="flashcard" class="flashcard" role="button" tabindex="0" aria-label="Flip flashcard">
+          <div id="flashcardSideLabel" class="flashcard-label">FRONT • TERM</div>
+          <div id="quizTerm" class="quiz-term"></div>
+          <div id="quizAnswer" class="quiz-answer" hidden></div>
+        </div>
+        <div class="row">
+          <button id="gotBtn" class="btn-primary" type="button">I knew it</button>
+          <button id="missedBtn" class="btn-soft" type="button">I missed it</button>
+        </div>
+        <p id="rateStatus" class="muted-small" aria-live="polite"></p>
+        <div class="row">
+          <button id="exportJsonBtn" class="btn-soft" type="button">Download JSON</button>
+          <button id="exportCsvBtn" class="btn-soft" type="button">Download CSV</button>
+          <button id="exportTxtBtn" class="btn-soft" type="button">Download TXT</button>
+          <label class="btn-soft import-label" for="importJsonInput">Import JSON</label>
+          <input id="importJsonInput" type="file" accept="application/json,.json" hidden />
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Focus timer &amp; exam sprint</h2>
+      <div id="studentClock" class="timer" aria-live="polite">25:00</div>
+      <div class="row">
+        <button id="s15" class="btn-soft" type="button">15 min</button>
+        <button id="s25" class="btn-primary" type="button">Start 25 minutes</button>
+        <button id="sToggle" class="btn-soft" type="button" disabled>Pause</button>
+        <button id="sReset" class="btn-soft" type="button">Reset</button>
+      </div>
+
+      <div class="sprint-bar">
+        <div class="sprint-head">
+          <span id="sprintLabel">Exam sprint: off</span>
+          <span id="sprintCount">0 / 0 cards</span>
+        </div>
+        <div class="progress-track">
+          <div id="sprintFill" class="progress-fill"></div>
+        </div>
+        <div class="row" style="margin-top:.6rem">
+          <button id="sprint10" class="btn-soft" type="button">Sprint: 5m / 10 cards</button>
+          <button id="sprint20" class="btn-soft" type="button">Sprint: 10m / 20 cards</button>
+        </div>
+      </div>
+
+      <p class="safety-note">Saved on this device only (localStorage). No personal data is collected.</p>
+    </section>
+  </div>
+
+  <script src="./profiles.js"></script>
+  <script src="./student.js"></script>
+  <script src="./curriculum.js"></script>
+  <script src="./progress.js"></script>
+  <script src="./notes.js"></script>
+  <script>
+    (() => {
+      // --- 1. Subject-aware note placeholders ---
+      const subjectHints = {
+        "Mathematics": "Derivative of sin(x): cos(x)\nQuadratic formula: (-b ± √(b² - 4ac)) / 2a",
+        "Further Mathematics": "Determinant of 2x2 matrix: ad - bc\nDe Moivre's theorem: (cos θ + i sin θ)ⁿ = cos nθ + i sin nθ",
+        "Biology": "Mitosis: cell division producing two identical daughter cells\nOsmosis: movement of water across a semi-permeable membrane",
+        "Chemistry": "Avogadro's constant: 6.022 × 10²³ mol⁻¹\nMolarity: moles of solute per litre of solution",
+        "Physics": "Ohm's Law: V = IR\nNewton's second law: F = ma",
+        "Computer Science": "Bit: a single binary digit\nBinary search: O(log n) lookup on sorted data",
+        "Economics": "Opportunity cost: value of the next best alternative forgone\nPrice elasticity: % change in quantity ÷ % change in price",
+        "Business": "Break-even units: Fixed Costs ÷ (Price − Variable Cost)",
+        "History": "Devolution: transfer of power to county governments (Kenya)",
+        "Geography": "Weathering: breakdown of rocks in situ by weather or biology",
+        "Psychology": "Operant conditioning: learning shaped by reinforcement or punishment",
+        "English Literature": "Dramatic irony: audience knows a truth characters do not"
+      };
+
+      const notesInput = document.getElementById("notesInput");
+      const subjectsWrap = document.getElementById("subjects");
+      const defaultPlaceholder = notesInput ? notesInput.placeholder : "";
+
+      function syncPlaceholder() {
+        if (!notesInput || !subjectsWrap) return;
+        const active = subjectsWrap.querySelector('button[aria-pressed="true"]');
+        const label = active ? active.textContent.trim() : "";
+        notesInput.placeholder = subjectHints[label] || defaultPlaceholder;
+      }
+
+      if (subjectsWrap) {
+        subjectsWrap.addEventListener("click", (e) => {
+          if (e.target.closest("button")) setTimeout(syncPlaceholder, 0);
+        });
+        new MutationObserver(syncPlaceholder).observe(subjectsWrap, {
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["aria-pressed"]
+        });
+        syncPlaceholder();
+      }
+
+      // --- 2. Local weekly study stats + missed-cards queue ---
+      const STATS_KEY = "lumiere_local_stats_v1";
+      const MISSED_KEY = "lumiere_missed_queue_v1";
+
+      function getWeekId() {
+        const now = new Date();
+        const start = new Date(now.getFullYear(), 0, 1);
+        const week = Math.ceil((((now - start) / 86400000) + start.getDay() + 1) / 7);
+        return `${now.getFullYear()}-W${week}`;
+      }
+
+      function loadStats() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(STATS_KEY) || "null");
+          if (raw && raw.week === getWeekId()) return raw;
+        } catch {}
+        return { week: getWeekId(), cards: 0, minutes: 0 };
+      }
+
+      function saveStats(stats) {
+        localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+        renderStats();
+      }
+
+      function loadMissed() {
+        try {
+          const arr = JSON.parse(localStorage.getItem(MISSED_KEY) || "[]");
+          return Array.isArray(arr) ? arr : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveMissed(arr) {
+        localStorage.setItem(MISSED_KEY, JSON.stringify(arr));
+        renderStats();
+      }
+
+      function renderStats() {
+        const stats = loadStats();
+        const missed = loadMissed();
+        const cardsEl = document.getElementById("statCards");
+        const minsEl = document.getElementById("statMinutes");
+        const missedEl = document.getElementById("statMissed");
+        const practiseBtn = document.getElementById("practiseBtn");
+
+        if (cardsEl) cardsEl.textContent = String(stats.cards);
+        if (minsEl) minsEl.textContent = String(Math.floor(stats.minutes));
+        if (missedEl) missedEl.textContent = String(missed.length);
+        if (practiseBtn && !practiseBtn.dataset.managedByNotes) {
+          practiseBtn.textContent = `Practise missed (${missed.length})`;
+        }
+      }
+
+      // --- 3. Focus timer + exam sprint ---
+      const clockEl = document.getElementById("studentClock");
+      const btn15 = document.getElementById("s15");
+      const btn25 = document.getElementById("s25");
+      const btnToggle = document.getElementById("sToggle");
+      const btnReset = document.getElementById("sReset");
+      const sprintLabel = document.getElementById("sprintLabel");
+      const sprintCount = document.getElementById("sprintCount");
+      const sprintFill = document.getElementById("sprintFill");
+      const sprint10Btn = document.getElementById("sprint10");
+      const sprint20Btn = document.getElementById("sprint20");
+
+      let remaining = 25 * 60;
+      let timerId = null;
+      let secondsTicked = 0;
+      let sprintTarget = 0;
+      let sprintDone = 0;
+
+      function renderClock() {
+        if (!clockEl) return;
+        const m = String(Math.floor(remaining / 60)).padStart(2, "0");
+        const s = String(remaining % 60).padStart(2, "0");
+        clockEl.textContent = `${m}:${s}`;
+      }
+
+      function renderSprint() {
+        if (!sprintLabel || !sprintCount || !sprintFill) return;
+        if (!sprintTarget) {
+          sprintLabel.textContent = "Exam sprint: off";
+          sprintCount.textContent = "0 / 0 cards";
+          sprintFill.style.width = "0%";
+          return;
+        }
+        const pct = Math.min(100, Math.round((sprintDone / sprintTarget) * 100));
+        sprintLabel.textContent = pct >= 100 ? "Exam sprint: complete!" : "Exam sprint: active";
+        sprintCount.textContent = `${sprintDone} / ${sprintTarget} cards`;
+        sprintFill.style.width = `${pct}%`;
+      }
+
+      function stopTimer() {
+        clearInterval(timerId);
+        timerId = null;
+        if (btnToggle) {
+          btnToggle.textContent = "Resume";
+          btnToggle.disabled = remaining === 0;
+        }
+      }
+
+      function startTimer(minutes, targetCards = null) {
+        if (typeof minutes === "number") remaining = minutes * 60;
+        if (targetCards !== null) {
+          sprintTarget = targetCards;
+          sprintDone = 0;
+          renderSprint();
+        }
+        clearInterval(timerId);
+        renderClock();
+        if (btnToggle) {
+          btnToggle.disabled = false;
+          btnToggle.textContent = "Pause";
+        }
+        timerId = setInterval(() => {
+          if (remaining <= 1) {
+            remaining = 0;
+            renderClock();
+            stopTimer();
+            return;
+          }
+          remaining -= 1;
+          secondsTicked += 1;
+          if (secondsTicked >= 60) {
+            secondsTicked = 0;
+            const st = loadStats();
+            st.minutes += 1;
+            saveStats(st);
+          }
+          renderClock();
+        }, 1000);
+      }
+
+      btn15?.addEventListener("click", () => startTimer(15, 0));
+      btn25?.addEventListener("click", () => startTimer(25, 0));
+      sprint10Btn?.addEventListener("click", () => startTimer(5, 10));
+      sprint20Btn?.addEventListener("click", () => startTimer(10, 20));
+      btnToggle?.addEventListener("click", () => (timerId ? stopTimer() : startTimer()));
+      btnReset?.addEventListener("click", () => {
+        clearInterval(timerId);
+        timerId = null;
+        remaining = 25 * 60;
+        secondsTicked = 0;
+        sprintTarget = 0;
+        sprintDone = 0;
+        renderClock();
+        renderSprint();
+        if (btnToggle) {
+          btnToggle.textContent = "Pause";
+          btnToggle.disabled = true;
+        }
+      });
+
+      // Hook into existing card rating buttons
+      function recordReview(isMissed) {
+        const st = loadStats();
+        st.cards += 1;
+        saveStats(st);
+
+        if (sprintTarget > 0 && sprintDone < sprintTarget) {
+          sprintDone += 1;
+          renderSprint();
+        }
+
+        const term = document.getElementById("quizTerm")?.textContent?.trim() || "";
+        const answer = document.getElementById("quizAnswer")?.textContent?.trim() || "";
+        if (!term) return;
+
+        const missed = loadMissed();
+        const idx = missed.findIndex((c) => c.term === term);
+        if (isMissed) {
+          if (idx === -1) missed.push({ term, answer });
+          saveMissed(missed);
+        } else if (idx !== -1) {
+          missed.splice(idx, 1);
+          saveMissed(missed);
+        }
+      }
+
+      document.getElementById("gotBtn")?.addEventListener("click", () => recordReview(false));
+      document.getElementById("missedBtn")?.addEventListener("click", () => recordReview(true));
+
+      document.getElementById("practiseBtn")?.addEventListener("click", () => {
+        const missed = loadMissed();
+        if (!missed.length || !notesInput) return;
+        notesInput.value = missed.map((c) => `${c.term}: ${c.answer}`).join("\n");
+        document.getElementById("createQuizBtn")?.click();
+      });
+
+      // --- 4. Import JSON deck ---
+      const importInput = document.getElementById("importJsonInput");
+      importInput?.addEventListener("change", async (e) => {
+        const file = e.target.files?.[0];
+        if (!file || !notesInput) return;
+        try {
+          const text = await file.text();
+          const data = JSON.parse(text);
+          const cards = Array.isArray(data) ? data : (Array.isArray(data.cards) ? data.cards : []);
+          const lines = cards
+            .map((c) => {
+              const t = (c.term || c.front || c.question || "").toString().trim();
+              const d = (c.definition || c.answer || c.back || "").toString().trim();
+              return t && d ? `${t}: ${d}` : "";
+            })
+            .filter(Boolean);
+          if (lines.length) {
+            notesInput.value = lines.join("\n");
+            document.getElementById("createQuizBtn")?.click();
+          }
+        } catch {
+          alert("Could not import that JSON file. Make sure it's a valid Lumiere deck.");
+        } finally {
+          importInput.value = "";
+        }
+      });
+
+      // Keyboard flip accessibility
+      const flashcard = document.getElementById("flashcard");
+      const flipCardBtn = document.getElementById("flipCardBtn");
+      flashcard?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          flipCardBtn?.click();
+        }
+      });
+
+      renderStats();
+      renderSprint();
+    })();
+  </script>
+  <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");</script>
+</body>
+</html>

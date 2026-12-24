@@ -57,12 +57,11 @@
         <span id="savedCount" class="pill">0 cards saved locally</span>
       </div>
       <p class="muted-small">Write one per line, like <strong>Bit: a single binary digit</strong> or <strong>Devolution: transfer of power to county governments (Kenya)</strong>.</p>
-      <textarea id="notesInput" aria-label="Study notes, one term and definition per line" placeholder="Bit: a single binary digit&#10;Devolution: transfer of power to county governments (Kenya)&#10;Photosynthesis: plants convert light energy into chemical energy"></textarea>
+      <textarea id="notesInput" placeholder="Bit: a single binary digit&#10;Devolution: transfer of power to county governments (Kenya)&#10;Photosynthesis: plants convert light energy into chemical energy"></textarea>
       <div class="row">
         <button id="createQuizBtn" class="btn-primary" type="button">Create quiz &amp; cards</button>
         <button id="clearNotesBtn" class="btn-soft" type="button">Clear</button>
       </div>
-      <p id="notesStatus" class="muted-small" aria-live="polite"></p>
 
       <div class="row">
         <button id="practiseBtn" class="btn-soft" type="button">Practise missed (0)</button>
@@ -97,14 +96,12 @@
 
     <section class="card">
       <h2>Focus timer</h2>
-      <div id="studentClock" class="timer" role="timer" aria-label="Focus session time remaining" aria-live="off">25:00</div>
+      <div id="studentClock" class="timer">25:00</div>
       <div class="row">
-      <button id="s15" class="btn-soft" type="button">Start 15 minutes</button>
+        <button id="s15" class="btn-soft" type="button">15 min</button>
         <button id="s25" class="btn-primary" type="button">Start 25 minutes</button>
-      <button id="sPause" class="btn-soft" type="button" disabled>Pause</button>
         <button id="sReset" class="btn-soft" type="button">Reset</button>
       </div>
-      <p id="studentTimerStatus" class="muted-small" aria-live="polite">Ready when you are.</p>
       <p class="safety-note">Saved on this device only (localStorage). No personal data is collected.</p>
     </section>
   </div>

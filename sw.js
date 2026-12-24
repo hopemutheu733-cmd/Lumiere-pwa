@@ -1,4 +1,4 @@
-const CACHE = 'lumiere-v25';
+const CACHE = 'lumiere-v26';
 const FILES = [
   './',
   './index.html',
@@ -30,15 +30,29 @@ self.addEventListener('activate', e => {
     .then(() => self.clients.claim()));
 });
 
-// Serve the saved copy at once, then refresh it in the background
+// Prefer fresh HTML on navigation, and fall back to the saved copy offline.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
-  const cache = caches.open(CACHE);
-  const network = fetch(e.request.url, { cache: 'no-cache' }).then(async res => {
-    if (res.ok) await (await cache).put(e.request, res.clone());
-    return res;
-  });
-  e.waitUntil(network.catch(() => {}));
-  e.respondWith(cache.then(async c =>
-    (await c.match(e.request, { ignoreSearch: true })) || network));
+  const cachePromise = caches.open(CACHE);
+  const networkPromise = cachePromise.then(cache =>
+    fetch(e.request, { cache: 'no-cache' }).then(async response => {
+      if (response.ok) await cache.put(e.request, response.clone());
+      return response;
+    })
+  );
+  if (e.request.mode !== 'navigate') e.waitUntil(networkPromise.catch(() => {}));
+
+  e.respondWith((async () => {
+    const cache = await cachePromise;
+    const cached = await cache.match(e.request, { ignoreSearch: true });
+    if (e.request.mode === 'navigate' || !cached) {
+      try {
+        return await networkPromise;
+      } catch {
+        if (cached) return cached;
+        throw new Error('No network response or cached page is available.');
+      }
+    }
+    return cached;
+  })());
 });

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f8e8ee" />
   <title>Lumiere — Study Buddy & Focus Companion</title>
-  <link rel="manifest" href="manifest.json" />
+  <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -159,7 +159,7 @@
           <span class="pill-tag" id="sessionsToday">0 done today</span>
         </div>
 
-        <div class="timer-display" id="timerDisplay">25:00</div>
+        <div class="timer-display" id="timerDisplay" role="timer" aria-label="Focus session time remaining" aria-live="off">25:00</div>
 
         <div class="timer-presets">
           <button class="preset-btn" data-minutes="15">15m</button>
@@ -171,6 +171,7 @@
           <button class="primary-btn" id="startTimerBtn">Start Focus</button>
           <button class="secondary-btn" id="resetTimerBtn">Reset</button>
         </div>
+        <p class="hint-text" id="timerStatus" aria-live="polite">Ready when you are.</p>
 
         <div class="divider"></div>
 
@@ -225,6 +226,7 @@
         </div>
 
         <p style="font-size:.75rem;opacity:.7;margin:4px 0">AI chat is for ages 18 and over. Younger? Use the <a href="student.html">student version</a>. When you’re online, chat messages go to Google’s AI. Don’t type private information.</p>
+        <p class="hint-text" id="networkStatus" aria-live="polite"></p>
         <form class="chat-form" id="chatForm">
           <button type="button" class="mic-btn" id="micBtn" title="Speak (when supported by browser)" aria-label="Voice input">
             🎙️
@@ -234,6 +236,7 @@
             id="chatInput"
             placeholder="Ask Lumiere anything or share what you're studying..."
             autocomplete="off"
+            aria-label="Message Lumiere"
           />
           <button type="submit" class="send-btn">Send</button>
         </form>

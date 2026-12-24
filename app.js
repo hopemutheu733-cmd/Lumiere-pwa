@@ -47,11 +47,14 @@ function showTime() {
   const m = String(Math.floor(remaining / 60)).padStart(2, '0');
   const s = String(remaining % 60).padStart(2, '0');
   $('timerDisplay').textContent = `${m}:${s}`;
+  document.title = ticker ? `${m}:${s} · Focus | Lumiere` : baseTitle;
 }
+const baseTitle = document.title;
 function stopTimer(label) {
   clearInterval(ticker);
   ticker = null;
   $('startTimerBtn').textContent = label;
+  document.title = baseTitle;
 }
 function setTimer(value) {
   minutes = value;
@@ -67,18 +70,30 @@ function tick() {
   if (remaining === 0) {
     completeSession();
     setTimer(minutes);
+    $('timerStatus').textContent = 'Session complete. Take a 5-minute break.';
     addMessage('bot', 'Session complete! 🎉 Take a 5-minute break.');
   }
 }
 $('startTimerBtn').onclick = () => {
-  if (ticker) return stopTimer('Resume');
+  if (ticker) {
+    stopTimer('Resume');
+    $('timerStatus').textContent = 'Session paused.';
+    return;
+  }
   endTime = Date.now() + remaining * 1000;
   ticker = setInterval(tick, 500);
   $('startTimerBtn').textContent = 'Pause';
+  $('timerStatus').textContent = 'Focus session in progress.';
 };
-$('resetTimerBtn').onclick = () => setTimer(minutes);
+$('resetTimerBtn').onclick = () => {
+  setTimer(minutes);
+  $('timerStatus').textContent = 'Timer reset. Ready when you are.';
+};
 document.querySelectorAll('.preset-btn').forEach(b =>
-  b.onclick = () => setTimer(Number(b.dataset.minutes)));
+  b.onclick = () => {
+    setTimer(Number(b.dataset.minutes));
+    $('timerStatus').textContent = `${b.dataset.minutes}-minute timer ready.`;
+  });
 
 /* ---------- Modes ---------- */
 const MODES = {
@@ -276,6 +291,15 @@ $('chatWindow').appendChild(el('div', 'message bot', (MODES[savedMode] || MODES.
 // Refresh the streak when you come back to the app on a new day
 document.addEventListener('visibilitychange', () => { if (!document.hidden) showStreak(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+
+function showNetworkStatus() {
+  $('networkStatus').textContent = navigator.onLine
+    ? 'Internet available · Bestie chat may send messages to Google’s AI.'
+    : 'Offline · local study prompts still work.';
+}
+window.addEventListener('online', showNetworkStatus);
+window.addEventListener('offline', showNetworkStatus);
+showNetworkStatus();
 
 /* ---------- PWA installation ---------- */
 let installPrompt = null;

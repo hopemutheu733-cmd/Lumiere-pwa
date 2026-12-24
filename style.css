@@ -58,7 +58,19 @@ body {
   max-width: 1120px;
   margin: 0 auto;
   padding: 20px 18px 40px;
+  display: flex;
+  flex-direction: column;
 }
+
+.app-shell > .topbar { order: 0; }
+.app-shell > .mode-switcher { order: 1; }
+.app-shell > .dashboard { order: 2; }
+.app-shell > .lumiere-stationery { order: 3; }
+.app-shell > .lumiere-art-gallery { order: 4; }
+.app-shell > #studyStudio { order: 5; }
+.app-shell > #weeklyPlan { order: 6; }
+.app-shell > #cloud { order: 7; }
+.app-shell > details { order: 8; }
 
 /* Header */
 .topbar {
@@ -451,6 +463,16 @@ body {
   border-radius: 12px;
   font-weight: 600;
   cursor: pointer;
+}
+
+button, input, textarea, select, a.icon-btn {
+  min-height: 44px;
+}
+
+button:focus-visible, input:focus-visible, textarea:focus-visible,
+select:focus-visible, a:focus-visible {
+  outline: 3px solid var(--accent-dark);
+  outline-offset: 2px;
 }
 
 /* Notes Drawer */

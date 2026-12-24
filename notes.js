@@ -33,6 +33,146 @@
         'Capital: money and other resources used to run a business',
         'Profit: what is left when costs are lower than sales',
         'Saving: keeping some money to use later']
+    },
+    'Kenya CBC|Lower Primary (Grade 1–3)|Indigenous Language': {
+      'Speaking and listening': [
+        'Greeting: a respectful way to begin a conversation',
+        'Introduction: sharing your name and basic information',
+        'Listening: giving attention to a speaker before responding'],
+      'Oral literature': [
+        'Proverb: a short saying that shares advice or wisdom',
+        'Riddle: a question with a hidden answer',
+        'Storytelling: sharing events and ideas through spoken language']
+    },
+    'Kenya CBC|Senior School (Grade 10–12)|English': {
+      'Language and communication': [
+        'Audience: the people a speaker or writer is communicating with',
+        'Register: language choices suited to a situation and audience',
+        'Thesis statement: a sentence that presents the main claim of an essay'],
+      'Literature and writing': [
+        'Characterisation: how a writer reveals a character',
+        'Imagery: descriptive language that appeals to the senses',
+        'Evidence: facts or examples used to support an argument']
+    },
+    'Kenya CBC|Senior School (Grade 10–12)|Kiswahili / KSL': {
+      'Sarufi na mawasiliano': [
+        'Nomino: neno linalotaja mtu, mahali, kitu au hali',
+        'Kitenzi: neno linaloonyesha tendo au hali',
+        'Muktadha: mazingira yanayoathiri matumizi ya lugha'],
+      'Fasihi': [
+        'Dhamira: wazo kuu linalojadiliwa katika kazi ya fasihi',
+        'Mhusika: mtu au kiumbe anayeshiriki katika hadithi',
+        'Tamathali ya semi: matumizi ya lugha kwa njia ya kisanaa']
+    },
+    'Kenya CBC|Senior School (Grade 10–12)|Core Mathematics': {
+      'Algebra and functions': [
+        'Function: a rule that assigns each input exactly one output',
+        'Quadratic equation: an equation whose highest variable power is two',
+        'Gradient: the change in y divided by the change in x'],
+      'Geometry and statistics': [
+        'Sine rule: relates a side to the sine of its opposite angle in a triangle',
+        'Probability: a measure of how likely an event is to happen',
+        'Standard deviation: a measure of how spread out data values are']
+    },
+    'Kenya CBC|Senior School (Grade 10–12)|Essential Mathematics': {
+      'Number and finance': [
+        'Percentage: a quantity expressed as a number out of one hundred',
+        'Simple interest: interest calculated on the original amount only',
+        'Exchange rate: the value of one currency expressed in another'],
+      'Measurement and data': [
+        'Scale drawing: a drawing whose lengths keep a fixed ratio to real lengths',
+        'Average speed: total distance divided by total time',
+        'Range: the largest data value minus the smallest']
+    },
+    'Kenya CBC|Senior School (Grade 10–12)|Community Service Learning': {
+      'Community inquiry': [
+        'Community need: an issue affecting the wellbeing of people in a community',
+        'Stakeholder: a person or group affected by or involved in a project',
+        'Evidence: information gathered to understand a community issue'],
+      'Action and reflection': [
+        'Action plan: steps, roles and time needed to carry out a project',
+        'Service learning: learning through useful service and reflection',
+        'Reflection: thinking about what happened and what can be improved']
+    },
+    'Kenya CBC|Senior School (Grade 10–12)|Biology': {
+      'Cells and inheritance': [
+        'DNA: molecule that carries inherited instructions in living things',
+        'Gene: a section of DNA associated with an inherited characteristic',
+        'Mitosis: cell division that produces two genetically similar cells'],
+      'Ecology': [
+        'Ecosystem: organisms interacting with each other and their environment',
+        'Food web: connected food chains in an ecosystem',
+        'Biodiversity: variety of living organisms in an area']
+    },
+    'Kenya CBC|Senior School (Grade 10–12)|Chemistry': {
+      'Particles and bonding': [
+        'Atom: the smallest unit of an element that retains its properties',
+        'Ion: a charged particle formed when electrons are gained or lost',
+        'Covalent bond: a bond formed when atoms share electron pairs'],
+      'Reactions and quantities': [
+        'Reactant: a starting substance in a chemical reaction',
+        'Product: a substance formed in a chemical reaction',
+        'Concentration: amount of dissolved substance in a given volume']
+    },
+    'Kenya CBC|Senior School (Grade 10–12)|Physics': {
+      'Motion and forces': [
+        'Velocity: speed in a specified direction',
+        'Acceleration: change in velocity per unit time',
+        'Resultant force: the single force with the same effect as all forces together'],
+      'Electricity and energy': [
+        'Current: rate of flow of electric charge',
+        'Voltage: energy transferred per unit of electric charge',
+        'Power: rate at which energy is transferred or work is done']
+    },
+    'Kenya CBC|Senior School (Grade 10–12)|Computer Studies': {
+      'Data and algorithms': [
+        'Algorithm: a finite sequence of steps for solving a problem',
+        'Variable: a named place in a program where a value can be stored',
+        'Binary digit: a data unit with the value zero or one'],
+      'Digital responsibility': [
+        'Authentication: checking that a user is who they claim to be',
+        'Backup: an extra copy of data kept for recovery',
+        'Phishing: a deceptive attempt to obtain private information']
+    },
+    'Kenya CBC|Senior School (Grade 10–12)|History and Citizenship': {
+      'History skills': [
+        'Primary source: evidence created during the period being studied',
+        'Secondary source: an account based on research or other sources',
+        'Chronology: arranging events in the order they happened'],
+      'Citizenship and governance': [
+        'Constitution: the foundational law that sets out how a state is governed',
+        'Devolution: transfer of some powers and resources to local governments',
+        'Rule of law: the principle that everyone is subject to the law']
+    },
+    'Kenya CBC|Senior School (Grade 10–12)|Geography': {
+      'Physical geography': [
+        'Weather: condition of the atmosphere at a particular time and place',
+        'Climate: long-term pattern of weather in a place',
+        'River basin: land area drained by a river and its tributaries'],
+      'People and environment': [
+        'Population density: number of people living per unit of area',
+        'Urbanisation: growth in the share of people living in towns and cities',
+        'Sustainable resource use: meeting needs while allowing resources to recover']
+    },
+    'Kenya CBC|Senior School (Grade 10–12)|Business Studies': {
+      'Enterprise and markets': [
+        'Entrepreneurship: organising a venture and accepting its risks',
+        'Demand: quantity of a good buyers are willing and able to purchase',
+        'Supply: quantity of a good sellers are willing and able to offer'],
+      'Business finance': [
+        'Revenue: money earned from selling goods or services',
+        'Fixed cost: a cost that does not change with output in the short term',
+        'Profit: revenue remaining after costs are subtracted']
+    },
+    'Kenya CBC|Senior School (Grade 10–12)|Literature in English': {
+      'Reading literature': [
+        'Plot: the sequence of events in a story',
+        'Setting: the time and place in which a text happens',
+        'Theme: an important idea explored in a literary work'],
+      'Poetry and drama': [
+        'Speaker: the voice that speaks in a poem',
+        'Stage direction: an instruction in a play about action or delivery',
+        'Irony: a contrast between what is expected and what happens or is meant']
     }
   };
   const $ = id => document.getElementById(id);

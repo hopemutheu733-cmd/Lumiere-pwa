@@ -141,34 +141,3 @@ document.getElementById("exportTxtBtn").addEventListener("click", () => {
   downloadFile("lumiere-flashcards.txt", lines.join("\n"), "text/plain;charset=utf-8");
 });
 
-let secondsLeft = 25 * 60;
-let timer = null;
-const clock = document.getElementById("studentClock");
-
-function drawClock() {
-  const m = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
-  const s = String(secondsLeft % 60).padStart(2, "0");
-  clock.textContent = `${m}:${s}`;
-}
-
-function startClock(mins) {
-  clearInterval(timer);
-  secondsLeft = mins * 60;
-  drawClock();
-  timer = setInterval(() => {
-    if (secondsLeft > 0) {
-      secondsLeft--;
-      drawClock();
-    } else {
-      clearInterval(timer);
-    }
-  }, 1000);
-}
-
-document.getElementById("s15").addEventListener("click", () => startClock(15));
-document.getElementById("s25").addEventListener("click", () => startClock(25));
-document.getElementById("sReset").addEventListener("click", () => {
-  clearInterval(timer);
-  secondsLeft = 25 * 60;
-  drawClock();
-});

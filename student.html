@@ -157,6 +157,7 @@
   <script src="./curriculum.js"></script>
   <script src="./progress.js"></script>
   <script src="./notes.js"></script>
+  <script src="./timer-ui.js"></script>
   <script>
     (() => {
       // --- 1. Subject-aware note placeholders ---
@@ -313,22 +314,19 @@
           btnToggle.disabled = false;
           btnToggle.textContent = "Pause";
         }
+        const endTime = Date.now() + remaining * 1000;
         timerId = setInterval(() => {
-          if (remaining <= 1) {
-            remaining = 0;
-            renderClock();
-            stopTimer();
-            return;
-          }
-          remaining -= 1;
-          secondsTicked += 1;
+          const left = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+          secondsTicked += remaining - left;
+          remaining = left;
           if (secondsTicked >= 60) {
-            secondsTicked = 0;
             const st = loadStats();
-            st.minutes += 1;
+            st.minutes += Math.floor(secondsTicked / 60);
             saveStats(st);
+            secondsTicked %= 60;
           }
           renderClock();
+          if (remaining === 0) stopTimer();
         }, 1000);
       }
 

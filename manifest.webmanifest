@@ -1,0 +1,14 @@
+{
+  "name": "Lumiere Study PWA",
+  "short_name": "Lumiere Study",
+  "start_url": "./student.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8dce6",
+  "theme_color": "#d94b7b",
+  "description": "Low-data, privacy-first study buddy and downloadable flashcard app for Kenya and global students.",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

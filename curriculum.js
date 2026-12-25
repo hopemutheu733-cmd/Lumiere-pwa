@@ -28,7 +28,8 @@
     const key = `notes:${cur.value}:${level.value}:${name}`;
     notes.value = get(key) || '';
     notes.dispatchEvent(new Event('input', { bubbles: true }));
-    $('quizPanel').hidden = true;
+    $('createQuizBtn').click();
+    $('quizPanel').hidden = !notes.value.trim();
     $('subjectTitle').textContent = name + ' notes';
     [...$('subjects').children].forEach(b => b.setAttribute('aria-pressed', b.textContent === name));
     set('subject', name);
@@ -51,7 +52,11 @@
   fill(level, Object.keys(DATA[cur.value]));
   if (DATA[cur.value][get('level')]) level.value = get('level');
   subjects(get('subject'));
-  if (earlier && !notes.value) notes.value = earlier;
+  if (earlier && !notes.value) {
+    notes.value = earlier;
+    notes.dispatchEvent(new Event('input', { bubbles: true }));
+    $('createQuizBtn').click();
+  }
 
   cur.onchange = () => { set('curriculum', cur.value); fill(level, Object.keys(DATA[cur.value])); set('level', level.value); subjects(); };
   level.onchange = () => { set('level', level.value); subjects(); };

@@ -1,4 +1,4 @@
-const CACHE = 'lumiere-v30';
+const CACHE = 'lumiere-v31';
 const FILES = [
   './',
   './index.html',

@@ -1,4 +1,4 @@
-const CACHE = 'lumiere-v31';
+const CACHE = 'lumiere-v32';
 const FILES = [
   './',
   './index.html',
@@ -22,7 +22,7 @@ const FILES = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(FILES.map(f => c.add(new Request(f, { cache: 'reload' })))).then(() => c.addAll(['./', './index.html', './style.css', './app.js']))).then(() => self.skipWaiting()));
 });
 
 // Remove old Lumiere caches after an update
@@ -52,6 +52,12 @@ self.addEventListener('fetch', e => {
         return await networkPromise;
       } catch {
         if (cached) return cached;
+        // Offline and this exact address was not saved: open the matching page
+        if (e.request.mode === 'navigate') {
+          const page = e.request.url.includes('student') ? './student.html' : './index.html';
+          const fallback = await cache.match(page);
+          if (fallback) return fallback;
+        }
         throw new Error('No network response or cached page is available.');
       }
     }
